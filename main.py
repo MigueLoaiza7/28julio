@@ -1,5 +1,8 @@
 from fastapi import FastAPI
 from routers import productos
+from routers import categoria
+from routers import clientes
+from routers import pedidos
 
 app = FastAPI(
     title="API de la Tienda",
@@ -8,6 +11,9 @@ app = FastAPI(
 )
 
 app.include_router(productos.router)
+app.include_router(categoria.router)
+app.include_router(clientes.router)
+app.include_router(pedidos.router)
 
 
 @app.get("/", tags=["Inicio"])
