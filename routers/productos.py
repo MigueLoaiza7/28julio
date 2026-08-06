@@ -1,5 +1,6 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
+import seguridad
 
 router = APIRouter(prefix="/productos", tags=["Productos"])
 
@@ -17,51 +18,74 @@ productos = [
 ]
 
 
+# GET Público
 @router.get("")
-def ListarProductos():
+def listar_productos():
     return productos
 
 
+# POST Requiere autenticación
 @router.post("", status_code=201)
-def IngresarProductos(datos: ProductosEntrada):
-    id = len(productos) + 1
-
-    nuevoProducto = {
-        "id": id,
+def ingresar_productos(
+    datos: ProductosEntrada,
+    usuario: dict = Depends(seguridad.obtener_usuario_actual)
+):
+    nuevo_producto = {
+        "id": len(productos) + 1,
         "nombre": datos.nombre,
         "precio": datos.precio,
         "categoria": datos.categoria
     }
 
-    productos.append(nuevoProducto)
+    productos.append(nuevo_producto)
 
-    return {"Producto Creado"}
+    return {
+        "mensaje": "Producto creado",
+        "producto": nuevo_producto,
+        "creado_por": usuario["username"]
+    }
 
 
+# PUT Requiere autenticación
 @router.put("/{id_producto}")
-def ActualizarProductos(id_producto: int, datos: ProductosEntrada):
+def actualizar_productos(
+    id_producto: int,
+    datos: ProductosEntrada,
+    usuario: dict = Depends(seguridad.obtener_usuario_actual)
+):
     for producto in productos:
         if producto["id"] == id_producto:
             producto["nombre"] = datos.nombre
             producto["precio"] = datos.precio
             producto["categoria"] = datos.categoria
 
-            return {"Producto actualizado":producto}
+            return {
+                "mensaje": "Producto actualizado",
+                "producto": producto,
+                "actualizado_por": usuario["username"]
+            }
 
     raise HTTPException(
         status_code=404,
         detail="Producto no encontrado"
     )
-    
 
 
+# DELETE Solo administrador
 @router.delete("/{id_producto}")
-def EliminarProductos(id_producto: int):
+def eliminar_productos(
+    id_producto: int,
+    admin: dict = Depends(seguridad.requerir_admin)
+):
     for producto in productos:
         if producto["id"] == id_producto:
             productos.remove(producto)
 
-            return {"Producto eliminado ":producto}
+            return {
+                "mensaje": "Producto eliminado",
+                "producto": producto,
+                "eliminado_por": admin["username"]
+            }
 
     raise HTTPException(
         status_code=404,
